@@ -12,8 +12,8 @@
 # Sources the binary from https://github.com/prelint/cli/releases.
 # Verifies the SHA256 against the published SHA256SUMS file before installing.
 #
-# Supported: macOS (arm64, x86_64), Linux (x86_64 / musl).
-# Not yet supported: Linux arm64, Windows (install via brew or download manually).
+# Supported: macOS (arm64, x86_64), Linux musl (x86_64, arm64).
+# Not yet supported: Windows (download manually).
 
 set -eu
 
@@ -41,10 +41,9 @@ detect_platform() {
     Darwin-arm64)         echo "macos-arm64" ;;
     Darwin-x86_64)        echo "macos-x86_64" ;;
     Linux-x86_64|Linux-amd64) echo "linux-x86_64-musl" ;;
-    Linux-aarch64|Linux-arm64)
-      err "Linux arm64 is not yet a published target; please file an issue at https://github.com/${PRELINT_REPO}/issues" ;;
+    Linux-aarch64|Linux-arm64) echo "linux-arm64-musl" ;;
     *)
-      err "unsupported platform: ${uname_s} ${uname_m}; supported: macOS (arm64/x86_64), Linux x86_64" ;;
+      err "unsupported platform: ${uname_s} ${uname_m}; supported: macOS (arm64/x86_64), Linux (x86_64/arm64)" ;;
   esac
 }
 
@@ -70,13 +69,8 @@ download() {
 }
 
 verify_sha256() {
-  sums_file="$1"
+  expected="$1"
   artifact_name="$2"
-
-  expected="$(awk -v n="${artifact_name}" '$2 == n {print $1}' "${sums_file}")"
-  if [ -z "${expected}" ]; then
-    err "no SHA256 entry for ${artifact_name} in SHA256SUMS"
-  fi
 
   if command -v sha256sum >/dev/null 2>&1; then
     actual="$(sha256sum "${artifact_name}" | awk '{print $1}')"
@@ -108,10 +102,14 @@ main() {
   trap 'rm -rf "${tmp}"' EXIT INT TERM
   cd "${tmp}"
 
-  download "${base}/${artifact}" "${artifact}"
   download "${base}/SHA256SUMS" "SHA256SUMS"
+  # Older releases lack some platforms. Say so before the binary download fails with a bare 404.
+  expected="$(awk -v n="${artifact}" '$2 == n {print $1}' SHA256SUMS)"
+  [ -n "${expected}" ] \
+    || err "release ${version} has no ${artifact} file. See https://github.com/${PRELINT_REPO}/releases"
+  download "${base}/${artifact}" "${artifact}"
 
-  verify_sha256 "SHA256SUMS" "${artifact}"
+  verify_sha256 "${expected}" "${artifact}"
 
   chmod +x "${artifact}"
   mkdir -p "${PRELINT_INSTALL_DIR}"

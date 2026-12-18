@@ -4,6 +4,28 @@ Changes to the `prelint` CLI that a user, a script, or an agent can see. Newest 
 
 ## Unreleased
 
+## 0.4.0 (2026-12-18)
+
+### Added
+
+- The install command, Homebrew, and `prelint update` work on Linux with arm64 chips.
+- `login --no-localhost` signs in with a browser on another computer, for example over SSH or in a container. The CLI prints a link, and you paste the address that the browser shows.
+- `connect gitlab --group <path> --token-stdin` connects a GitLab group with a group access token. Only an organization admin can run it. `--instance-url <url>` names a self-managed GitLab.
+- `init` offers to connect the GitLab group when Prelint does not list a GitLab repository.
+
+### Changed
+
+- `login` gets the sign-in code on the computer that runs the CLI. Approve the sign-in in a browser on that computer.
+- A `login` that fails keeps the earlier login. Before, it could delete the token file.
+- A `login` that stops, or that refuses an answer from the browser, says why. A stopped login also prints the command to try again.
+- The exit code of a stopped `login` names the cause: 3 for a rejected sign-in, 4 for a network failure, 6 for a rate limit, 7 for a server error, and 10 for an outdated CLI.
+- The `login` help says that the login page also creates an account if you have none.
+- A printed command keeps `--env` when you work in another environment, for example staging.
+- `init` stops before it changes a GitLab repository that it cannot match to the checkout. The error names `init --repository-id <ID>`.
+- `init` shows the messages of Claude Code or Codex while the `prelint-setup` skill runs, so a long run no longer looks stuck. To get the new skill text, run `prelint skill install --replace`.
+- When the release has no file for your platform, the install command names the missing file.
+- `ingestions delete` now says that Prelint archives the statements that have no other source.
+
 ## 0.3.0 (2026-12-01)
 
 ### Added
